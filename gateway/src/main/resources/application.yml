@@ -1,0 +1,47 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+
+  cloud:
+    gateway:
+      server:
+        webmvc:
+          routes:
+            # Specific expense routes must come before the trip catch-all route.
+            - id: expense-service
+              uri: ${EXPENSE_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/v1/trips/*/expenses/**,/api/v1/trips/*/balances,/api/v1/trips/*/settlement-suggestions,/api/v1/trips/*/settlements/**
+
+            - id: identity-service
+              uri: ${IDENTITY_URL:http://localhost:8081}
+              predicates:
+                - Path=/api/v1/auth/**,/api/v1/users/**,/api/v1/admin/**
+
+            - id: notification-service
+              uri: ${NOTIFICATION_URL:http://localhost:8084}
+              predicates:
+                - Path=/api/v1/notifications/**
+
+            - id: ai-service
+              uri: ${AI_URL:http://localhost:8085}
+              predicates:
+                - Path=/api/v1/ai/**
+
+            - id: trip-service
+              uri: ${TRIP_URL:http://localhost:8082}
+              predicates:
+                - Path=/api/v1/trips/**,/api/v1/invitations/**
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+
+  endpoint:
+    health:
+      show-details: always
