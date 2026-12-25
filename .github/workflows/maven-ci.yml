@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   build:
-    name: Build and Test Identity Service
+    name: Build and Test
     runs-on: ubuntu-latest
 
     steps:
@@ -29,4 +29,4 @@ jobs:
           cache: maven
 
       - name: Build and test
-        run: mvn -B -ntp -pl identity-service -am clean verify
+        run: mvn -B -ntp -pl identity-service,outbox -am clean verify
