@@ -1,0 +1,44 @@
+﻿server:
+  port: 8083
+
+spring:
+  application:
+    name: expense-service
+
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:5432/travexa_expense
+    username: ${POSTGRES_USER:travexa}
+    password: ${POSTGRES_PASSWORD}
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+
+  flyway:
+    enabled: true
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+    producer:
+      acks: all
+
+  http:
+    client:
+      connect-timeout: 2s
+      read-timeout: 5s
+
+travexa:
+  jwt:
+    secret: ${JWT_SECRET}
+  trip-service:
+    url: ${TRIP_URL:http://localhost:8082}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  metrics:
+    tags:
+      application: ${spring.application.name}
