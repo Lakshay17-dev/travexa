@@ -128,4 +128,28 @@ public final class TripDtos {
             );
         }
     }
+
+    public record DocumentResponse(
+            UUID id,
+            UUID tripId,
+            String originalName,
+            String contentType,
+            Long sizeBytes,
+            UUID uploadedBy,
+            java.time.Instant uploadedAt
+    ) {
+        public static DocumentResponse of(
+                com.travexa.trip.domain.TripDocument document
+        ) {
+            return new DocumentResponse(
+                    document.getId(),
+                    document.getTripId(),
+                    document.getOriginalName(),
+                    document.getContentType(),
+                    document.getSizeBytes(),
+                    document.getUploadedBy(),
+                    document.getUploadedAt()
+            );
+        }
+    }
 }
