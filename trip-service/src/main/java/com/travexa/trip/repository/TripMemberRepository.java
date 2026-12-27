@@ -18,4 +18,8 @@ public interface TripMemberRepository extends JpaRepository<TripMember, UUID> {
     boolean existsByTripIdAndUserId(UUID tripId, UUID userId);
 
     void deleteByTripIdAndUserId(UUID tripId, UUID userId);
+
+    boolean existsByTripIdAndEmailIgnoreCase(UUID tripId, String email);
+
+    List<TripMember> findByTripIdAndRole(UUID tripId, com.travexa.trip.domain.TripRole role);
 }
