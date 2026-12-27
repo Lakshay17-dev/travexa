@@ -129,6 +129,8 @@ public class ExpenseService {
             );
             expense.replaceSplits(splitShares);
 
+            expenses.flush();
+
             return toResponse(expense);
         }));
     }
