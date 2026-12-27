@@ -83,4 +83,49 @@ public final class TripDtos {
             );
         }
     }
+    public record ActivityRequest(
+            @NotBlank
+            @Size(max = 150)
+            String title,
+
+            @Size(max = 5000)
+            String description,
+
+            @Size(max = 200)
+            String location,
+
+            @NotNull
+            LocalDate date,
+
+            java.time.LocalTime startTime,
+
+            java.time.LocalTime endTime
+    ) {
+    }
+
+    public record ActivityResponse(
+            UUID id,
+            UUID tripId,
+            String title,
+            String description,
+            String location,
+            LocalDate date,
+            java.time.LocalTime startTime,
+            java.time.LocalTime endTime,
+            UUID createdBy
+    ) {
+        public static ActivityResponse of(com.travexa.trip.domain.Activity activity) {
+            return new ActivityResponse(
+                    activity.getId(),
+                    activity.getTripId(),
+                    activity.getTitle(),
+                    activity.getDescription(),
+                    activity.getLocation(),
+                    activity.getActivityDate(),
+                    activity.getStartTime(),
+                    activity.getEndTime(),
+                    activity.getCreatedBy()
+            );
+        }
+    }
 }
