@@ -19,4 +19,6 @@ public interface InvitationRepository extends JpaRepository<Invitation, UUID> {
     );
 
     List<Invitation> findByTripId(UUID tripId);
+
+    List<Invitation> findByTripIdOrderByCreatedAtDesc(UUID tripId);
 }
