@@ -116,4 +116,24 @@ class AiRulesTest {
         assertNull(result.getFirst().startTime());
         assertNull(result.getFirst().endTime());
     }
+
+    @Test
+    void sanitizesMissingDescriptionAndLocation() {
+        ItineraryService service = new ItineraryService(null, null);
+
+        var raw = new ItineraryService.RawSuggestion(
+                "  Beach visit  ", null, null,
+                LocalDate.parse("2027-01-02"),
+                LocalTime.of(9, 0), LocalTime.of(11, 0));
+
+        var result = service.validateSuggestions(
+                List.of(raw),
+                LocalDate.parse("2027-01-01"),
+                LocalDate.parse("2027-01-03"));
+
+        assertEquals(1, result.size());
+        assertEquals("Beach visit", result.getFirst().title());
+        assertEquals("", result.getFirst().description());
+        assertEquals("", result.getFirst().location());
+    }
 }

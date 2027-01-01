@@ -1,5 +1,6 @@
 package com.travexa.ai.guard;
 
+import java.util.function.Supplier;
 import java.util.concurrent.Semaphore;
 
 import org.springframework.stereotype.Component;
@@ -11,13 +12,16 @@ public class AiGuard {
 
     private final Semaphore permits = new Semaphore(2);
 
-    public void acquire() {
+    public <T> T execute(Supplier<T> operation) {
         if (!permits.tryAcquire()) {
-            throw ApiException.tooMany("AI service is busy. Please try again.");
+            throw ApiException.tooMany(
+                    "AI service is busy. Please try again.");
         }
-    }
 
-    public void release() {
-        permits.release();
+        try {
+            return operation.get();
+        } finally {
+            permits.release();
+        }
     }
 }

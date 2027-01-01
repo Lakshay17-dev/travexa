@@ -87,11 +87,6 @@ public class AiController {
     }
 
     private <T> T guarded(java.util.function.Supplier<T> operation) {
-        aiGuard.acquire();
-        try {
-            return operation.get();
-        } finally {
-            aiGuard.release();
-        }
+        return aiGuard.execute(operation);
     }
 }

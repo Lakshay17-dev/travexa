@@ -136,20 +136,20 @@ public class ItineraryService {
         }
 
         private Suggestion sanitize(RawSuggestion raw) {
-                LocalTime start = raw.startTime();
-                LocalTime end = raw.endTime();
+            LocalTime start = raw.startTime();
+            LocalTime end = raw.endTime();
 
-                if (start != null && end != null && !end.isAfter(start)) {
-                        start = null;
-                        end = null;
-                }
+            if (start != null && end != null && !end.isAfter(start)) {
+                start = null;
+                end = null;
+            }
 
-                return new Suggestion(
-                                raw.title().trim(),
-                                raw.description(),
-                                raw.location(),
-                                raw.date(),
-                                start,
-                                end);
+            return new Suggestion(
+                    raw.title().trim(),
+                    raw.description() == null ? "" : raw.description().trim(),
+                    raw.location() == null ? "" : raw.location().trim(),
+                    raw.date(),
+                    start,
+                    end);
         }
 }

@@ -5,12 +5,13 @@ import com.travexa.common.security.AuthUser;
 import com.travexa.common.web.ApiException;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
+import java.math.RoundingMode;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.UUID;
 
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -61,41 +62,62 @@ public class ExpenseDraftService {
             throw ApiException.badRequest("Trip has no members");
         }
 
-        Parsed parsed = chatClient.prompt()
-                .user("""
-                        Extract an expense draft from the following sentence.
+        Parsed parsed;
 
-                        Return:
-                        - description
-                        - amount as a numeric decimal
-                        - paidBy as the person's name
-                        - participants as a list of names
+        try {
+            parsed = chatClient.prompt()
+                    .user("""
+                            Extract an expense draft from the following sentence.
 
-                        Do not invent missing names or amounts.
-                        Use "me" when the sentence clearly identifies the
-                        authenticated speaker as the payer or participant.
-                        Use "everyone" only when all trip members are intended.
+                            Return:
+                            - description
+                            - amount as a numeric decimal
+                            - paidBy as the person's name
+                            - participants as a list of names
 
-                        Trip: %s
-                        Destination: %s
-                        Sentence: %s
-                        """.formatted(
-                        trip.name(),
-                        trip.destination(),
-                        text))
-                .call()
-                .entity(Parsed.class);
+                            Do not invent missing names or amounts.
+                            Use "me" when the sentence clearly identifies the
+                            authenticated speaker as the payer or participant.
+                            Use "everyone" only when all trip members are intended.
+
+                            Trip: %s
+                            Destination: %s
+                            Sentence: %s
+                            """.formatted(
+                            trip.name(),
+                            trip.destination(),
+                            text))
+                    .call()
+                    .entity(Parsed.class);
+        } catch (RuntimeException ex) {
+            throw new ApiException(
+                    HttpStatus.BAD_GATEWAY,
+                    "AI could not extract the expense details. Please try again.");
+        }
 
         if (parsed == null || parsed.description() == null
                 || parsed.description().isBlank()
                 || parsed.amount() == null
-                || parsed.amount().signum() <= 0
                 || parsed.paidBy() == null
                 || parsed.paidBy().isBlank()
                 || parsed.participants() == null
                 || parsed.participants().isEmpty()) {
             throw ApiException.badRequest(
                     "Could not extract valid expense details");
+        }
+
+        BigDecimal amount;
+
+        try {
+            amount = parsed.amount().setScale(2, RoundingMode.UNNECESSARY);
+            amount.movePointRight(2).longValueExact();
+        } catch (ArithmeticException ex) {
+            throw ApiException.badRequest(
+                    "Amount must have at most 2 decimal places and fit in range");
+        }
+
+        if (amount.signum() <= 0) {
+            throw ApiException.badRequest("Expense amount must be positive");
         }
 
         var payer = nameResolver.resolve(
@@ -107,7 +129,7 @@ public class ExpenseDraftService {
         if (payer.isPresent()) {
             paidBy = payer.get();
         } else {
-            unresolved.add(parsed.paidBy());
+            unresolved.add(parsed.paidBy().trim());
         }
 
         LinkedHashSet<UUID> participantIds = new LinkedHashSet<>();
@@ -125,19 +147,24 @@ public class ExpenseDraftService {
                 if (resolved.isPresent()) {
                     participantIds.add(resolved.get());
                 } else if (name != null && !name.isBlank()) {
-                    unresolved.add(name);
+                    unresolved.add(name.trim());
                 }
             }
         }
 
+        String note = unresolved.isEmpty() && !participantIds.isEmpty()
+                && paidBy != null
+                ? "Draft only. Review it before creating an expense."
+                : "Incomplete draft. Resolve the listed names and confirm the payer and participants before creating the expense.";
+
         return new Draft(
                 parsed.description().trim(),
-                parsed.amount(),
+                amount,
                 paidBy,
                 List.copyOf(participantIds),
                 List.copyOf(unresolved),
                 "EQUAL",
-                "Draft only. Review it before creating an expense."
+                note
         );
     }
 }
