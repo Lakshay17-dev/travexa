@@ -23,3 +23,8 @@ logs/
 Thumbs.db
 .DS_Store
 /trip-service-startup.log
+
+# Local runtime and diagnostic output
+*.log
+hs_err_pid*.log
+replay_pid*.log
